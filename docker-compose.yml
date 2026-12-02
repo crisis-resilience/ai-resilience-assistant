@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cbi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cbi_local_dev}
+      POSTGRES_DB: resilience_assistant
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cbi -d resilience_assistant"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+  # Chatwoot Community Edition (MIT-licensed core image; excludes enterprise folder)
+  chatwoot-web:
+    image: chatwoot/chatwoot:latest-ce
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      FRONTEND_URL: http://localhost:3000
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-replace_in_production_with_64_hex_chars_minimum_0123456789abcdef}
+      POSTGRES_HOST: postgres
+      POSTGRES_USERNAME: cbi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cbi_local_dev}
+      POSTGRES_DATABASE: chatwoot_production
+      REDIS_URL: redis://redis:6379
+      RAILS_ENV: production
+      INSTALLATION_ENV: docker
+    ports:
+      - "3000:3000"
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+
+  chatwoot-worker:
+    image: chatwoot/chatwoot:latest-ce
+    restart: unless-stopped
+    depends_on:
+      - chatwoot-web
+    environment:
+      FRONTEND_URL: http://localhost:3000
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-replace_in_production_with_64_hex_chars_minimum_0123456789abcdef}
+      POSTGRES_HOST: postgres
+      POSTGRES_USERNAME: cbi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cbi_local_dev}
+      POSTGRES_DATABASE: chatwoot_production
+      REDIS_URL: redis://redis:6379
+      RAILS_ENV: production
+      INSTALLATION_ENV: docker
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+
+  assistant:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      CONTENT_DIR: /app/content
+      DATABASE_URL: postgresql://cbi:${POSTGRES_PASSWORD:-cbi_local_dev}@postgres:5432/resilience_assistant
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai_compatible}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-ollama}
+      LLM_MODEL_NAME: ${LLM_MODEL_NAME:-qwen2.5:14b}
+      CHATWOOT_BASE_URL: http://chatwoot-web:3000
+      CHATWOOT_API_ACCESS_TOKEN: ${CHATWOOT_API_ACCESS_TOKEN:-dev_token}
+      CHATWOOT_ACCOUNT_ID: ${CHATWOOT_ACCOUNT_ID:-1}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./content:/app/content:ro
+      - ./logs:/app/logs
+
+volumes:
+  pgdata:
+  redisdata:

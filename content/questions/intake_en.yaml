@@ -1,0 +1,60 @@
+language: en
+version: "1.0"
+consent_prompt: >
+  Welcome to the CBi Business & Financial Resilience Assistant. We help small businesses prepare a practical
+  continuity plan and a 13-week cash forecast through your Member Network. No financial or operational action is
+  ever authorized automatically—a named person reviews and signs off every plan. Avoid sharing personal ID numbers
+  in chat. Do you consent to recording your business continuity profile?
+consent_buttons:
+  - "Yes, I consent"
+  - "Speak to a facilitator"
+
+sections:
+  profile:
+    fields:
+      business_name:
+        prompt: "What is the trading name of your business and what sector do you operate in (e.g., bakery, textile workshop, cold-storage transport)?"
+        probe_vague: "Could you share both the name of your business and what main product or service you sell?"
+        fallback_buttons: ["Retail / Shop", "Manufacturing / Workshop", "Food / Hospitality", "Transport / Logistics", "Talk to facilitator"]
+      location_and_staff:
+        prompt: "Which city and district are your main premises in, how many people work there, and when is your busiest season?"
+        probe_vague: "Please mention your city/district and roughly how many staff work at your main site."
+      approver_contact:
+        prompt: "Who is the named person in your business authorized to sign off your continuity plan and emergency spending limits (name and role)?"
+        probe_vague: "Please provide the name and role of the person who approves continuity actions (for example, 'Ayse Kaya, Owner')."
+
+  dependencies:
+    prompt_intro: >
+      Now let's map the critical things your business cannot run without (aim for at least 5 across suppliers,
+      key customers, equipment, power/water, premises, transport routes, key people and essential records).
+      Tell me your top dependencies and whether you have any backup for each.
+    probe_more: >
+      So far we have {count} critical dependencies recorded ({categories}). Please share {remaining} more—for example
+      around {suggested_categories}—and any fallback option you have if one is disrupted.
+    probe_vague_dependency: >
+      You mentioned '{raw_item}', which is a bit broad. Which specific supplier, piece of equipment, utility or route
+      would stop you operating within 48 hours if lost, and what would a backup cost?
+    fallback_buttons:
+      - "Main supplier / raw material"
+      - "Electricity / water / cold chain"
+      - "Premises / workshop access"
+      - "Delivery route / vehicle"
+      - "Hand over to facilitator"
+
+  cash:
+    opening_and_buffer:
+      prompt: >
+        Let's set up your 13-week cash forecast (all arithmetic runs on fixed, inspectable rules—never AI).
+        In your local currency, what is your current liquid cash on hand, and what is the minimum cash buffer
+        you want to keep in the bank at all times?
+      probe_vague: "Please give two numbers with your currency: (1) liquid cash in bank/till today, and (2) your minimum safe cash buffer."
+    weekly_normal:
+      prompt: "In a normal week, roughly how much cash comes in from customers (weekly receipts), and how much goes out in routine payments (rent, wages, suppliers, utilities)?"
+      probe_vague: "Please share your typical weekly cash receipts and typical weekly routine payments."
+    disrupted_scenario:
+      prompt: >
+        Now consider a 2-to-4-week flood or wildfire disruption: what would weekly cash receipts drop to during the
+        first two disrupted weeks, and how much extra emergency/fallback spending would you need in week 1?
+        (If you have an undrawn credit line or an expected insurance payout later, mention it too—we track those
+        separately from liquid cash.)
+      probe_vague: "Please share expected weekly receipts during weeks 1-2 of a disruption, plus estimated week-1 emergency spending."

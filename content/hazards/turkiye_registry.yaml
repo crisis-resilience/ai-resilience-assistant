@@ -1,0 +1,64 @@
+context: "Turkiye"
+version: "1.0"
+rules:
+  missing_detection_never_means_safe: true
+  unsupported_hazard_label: "not_assessed"
+  stale_feed_label: "stale_warning"
+
+sources:
+  - source_id: "MGM_METEOUYARI"
+    name: "MGM MeteoUyari (Turkish State Meteorological Service)"
+    authority_type: "official_national"
+    hazards: ["flood", "wildfire"]
+    max_staleness_hours: 6
+    automated_api_confirmed: false
+    fallback_mode: "manual_duty_officer_entry"
+    status: "supported"
+
+  - source_id: "AFAD_ALERTS"
+    name: "AFAD Provincial Emergency & Disaster Advisories"
+    authority_type: "official_national"
+    hazards: ["flood", "wildfire", "earthquake"]
+    max_staleness_hours: 4
+    automated_api_confirmed: false
+    fallback_mode: "manual_duty_officer_entry"
+    status: "supported"
+
+  - source_id: "COPERNICUS_EFFIS"
+    name: "Copernicus EFFIS Regional Fire Danger"
+    authority_type: "regional_open_science"
+    hazards: ["wildfire"]
+    max_staleness_hours: 24
+    site_level_prediction: false
+    status: "supported_regional_context_only"
+
+  - source_id: "COPERNICUS_GLOFAS"
+    name: "Copernicus GloFAS River Discharge Forecast"
+    authority_type: "regional_open_science"
+    hazards: ["flood"]
+    max_staleness_hours: 24
+    site_level_prediction: false
+    notes: "Does not assess urban drainage failure or basement flash flooding."
+    status: "supported_regional_context_only"
+
+hazards_catalog:
+  flood:
+    assessment_supported: true
+    warning_lead_time: "hours_to_days"
+  wildfire:
+    assessment_supported: true
+    warning_lead_time: "hours_to_days"
+  power_water_outage:
+    assessment_supported: true
+    warning_lead_time: "none_to_hours"
+  supply_disruption:
+    assessment_supported: true
+    warning_lead_time: "days"
+  earthquake:
+    assessment_supported: false
+    warning_lead_time: "none"
+    reason: "Earthquakes cannot be forecast; site-level structural vulnerability requires engineering inspection, so forecast status is always marked not_assessed."
+  landslide:
+    assessment_supported: false
+    warning_lead_time: "unknown"
+    reason: "Local slope stability data not integrated in pilot; always marked not_assessed."

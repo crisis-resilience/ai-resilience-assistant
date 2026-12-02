@@ -1,0 +1,59 @@
+language: tr
+version: "1.0"
+consent_prompt: >
+  CBi İş ve Finansal Dayanıklılık Asistanına hoş geldiniz. Üye Ağınız aracılığıyla işletmeniz için uygulanabilir
+  bir iş sürekliliği planı ve 13 haftalık nakit akışı tahmini hazırlamanıza yardımcı oluyoruz. Hiçbir işlem veya
+  harcama otomatik onaylanmaz; her plan yetkili bir kişi tarafından incelenip imzalanır. Sohbette T.C. kimlik
+  numarası gibi kişisel verileri paylaşmayınız. İş sürekliliği profilinizin kaydedilmesine onay veriyor musunuz?
+consent_buttons:
+  - "Evet, onaylıyorum"
+  - "Kolaylaştırıcıya bağlan"
+
+sections:
+  profile:
+    fields:
+      business_name:
+        prompt: "İşletmenizin ticari adı nedir ve hangi sektörde faaliyet gösteriyorsunuz (ör. fırın, tekstil atölyesi, soğuk zincir taşımacılık)?"
+        probe_vague: "Lütfen hem işletmenizin adını hem de sattığınız ana ürün veya hizmeti kısaca belirtin."
+        fallback_buttons: ["Perakende / Dükkân", "Üretim / Atölye", "Gıda / Hizmet", "Lojistik / Taşıma", "Kolaylaştırıcıya bağlan"]
+      location_and_staff:
+        prompt: "Ana iş yeriniz hangi il ve ilçede bulunuyor, kaç kişi çalışıyor ve en yoğun sezonunuz hangi dönem?"
+        probe_vague: "Lütfen ana iş yerinizin il/ilçe bilgisini ve yaklaşık çalışan sayısını paylaşın."
+      approver_contact:
+        prompt: "İş sürekliliği planını ve acil harcama limitlerini onaylamaya yetkili kişinin adı ve görevi nedir?"
+        probe_vague: "Lütfen planı imzalayacak yetkili kişinin adını ve görevini yazın (ör. 'Ayşe Kaya, İşletme Sahibi')."
+
+  dependencies:
+    prompt_intro: >
+      Şimdi işletmenizin onsuz çalışamayacağı kritik bağımlılıkları belirleyelim (tedarikçiler, ana müşteriler,
+      ekipman, elektrik/su, iş yeri binası, ulaşım güzergâhları, kilit personel ve kayıtlar arasından en az 5 kalem).
+      En kritik bağımlılıklarınızı ve varsa yedek (alternatif) seçeneklerinizi yazabilirsiniz.
+    probe_more: >
+      Şu ana kadar {count} kritik bağımlılık kaydedildi ({categories}). Lütfen {remaining} kalem daha paylaşın
+      (örneğin {suggested_categories}) ve kesinti halinde yedek planınız varsa belirtin.
+    probe_vague_dependency: >
+      Belirttiğiniz '{raw_item}' ifadesi biraz genel kaldı. 48 saat içinde üretimi veya satışı durduracak somut
+      tedarikçi, makine, altyapı veya güzergâh hangisidir ve yedek çözümün tahmini maliyeti nedir?
+    fallback_buttons:
+      - "Ana tedarikçi / hammadde"
+      - "Elektrik / su / soğuk zincir"
+      - "İş yeri / depo erişimi"
+      - "Teslimat güzergâhı / araç"
+      - "Kolaylaştırıcıya devret"
+
+  cash:
+    opening_and_buffer:
+      prompt: >
+        Şimdi 13 haftalık nakit akışı tahmininizi kuralım (tüm hesaplamalar sabit ve denetlenebilir kurallarla yapılır,
+        yapay zekâ aritmetik yapmaz). Bugün kasada/bankada bulunan likit nakdiniz ve her zaman korumak istediğiniz
+        minimum nakit tamponunuz kaç TL'dir?
+      probe_vague: "Lütfen iki tutarı para birimiyle paylaşın: (1) bugünkü likit nakit ve (2) minimum güvenli nakit tamponunuz."
+    weekly_normal:
+      prompt: "Normal bir haftada müşterilerden gelen haftalık tahsilatınız ve rutin haftalık ödemeleriniz (kira, maaş, tedarikçi, fatura) yaklaşık ne kadardır?"
+      probe_vague: "Lütfen normal bir haftadaki ortalama nakit girişinizi ve rutin haftalık ödemelerinizi yazın."
+    disrupted_scenario:
+      prompt: >
+        Şimdi 2-4 haftalık bir sel veya orman yangını kesintisini düşünelim: ilk iki kesinti haftasında haftalık
+        tahsilatınız kaça düşer ve 1. haftada ne kadar acil/yedek harcama gerekir? (Kullanılmamış kredi limitiniz
+        veya ileriki haftalarda beklenen sigorta ödemeniz varsa ayrıca belirtin; bunlar likit nakitten ayrı izlenir.)
+      probe_vague: "Lütfen kesintinin ilk iki haftasındaki tahmini haftalık tahsilatı ve 1. hafta acil harcama tutarını paylaşın."

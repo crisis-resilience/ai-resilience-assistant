@@ -1,0 +1,102 @@
+version: "1.0"
+source_note: "Adapted from UNDP Turkiye MSE Resilience Manual (2025) and CBi-PDRF Ready for Floods (2026). Urgent protective action always follows official AFAD / 112 instructions first."
+
+templates:
+  - template_id: "FL-01"
+    hazard: "flood"
+    dependency_categories: ["premises", "equipment", "suppliers_inputs"]
+    default_cost_ratio_of_weekly_outflow: 0.15
+    en:
+      title: "Flood Watch: Elevate Stock, Critical Equipment & Records"
+      trigger_condition: "Official meteorological (MGM MeteoUyari) orange/red heavy-rain or river-flood warning confirmed by network duty officer."
+      steps:
+        - "Follow all official civil protection / AFAD instructions first; never enter flooded basements or electrical rooms."
+        - "Move raw materials, finished stock and portable machinery at least 1 metre above ground or to pre-agreed upper-floor staging."
+        - "Shut off non-essential sub-ground circuit breakers and back up accounting/customer ledgers offline."
+        - "Confirm status of primary delivery route before dispatching vehicles."
+    tr:
+      title: "Sel Uyarısı: Stok, Kritik Ekipman ve Kayıtların Yükseltilmesi"
+      trigger_condition: "MGM MeteoUyarı turuncu/kırmızı yağış veya taşkın uyarısının ağ nöbetçi görevlisi tarafından teyit edilmesi."
+      steps:
+        - "Öncelikle AFAD ve 112 resmi talimatlarına uyun; su basmış bodrum veya elektrik panosu alanlarına kesinlikle girmeyin."
+        - "Hammadde, mamul stok ve taşınabilir makineleri zeminden en az 1 metre yukarıya veya üst kat güvenli alana taşıyın."
+        - "Zemin altı elektrik hatlarını güvenli şekilde kapatın; muhasebe ve müşteri kayıtlarının çevrimdışı yedeğini alın."
+        - "Araç çıkarmadan önce ana sevkiyat güzergâhının açık olduğunu teyit edin."
+
+  - template_id: "WF-01"
+    hazard: "wildfire"
+    dependency_categories: ["premises", "routes", "power_water", "key_people"]
+    default_cost_ratio_of_weekly_outflow: 0.12
+    en:
+      title: "Wildfire Red Alert: Perimeter Clearance, Smoke/Power Fallback & Staff Check-in"
+      trigger_condition: "Official forestry/AFAD/MGM high fire-weather warning or nearby active fire alert verified by network duty officer."
+      steps:
+        - "Life safety comes first: if official evacuation is ordered by AFAD/112, halt operations immediately and follow official routes."
+        - "Clear dry pallets, packaging and combustible waste within 15 metres of premises; close vents and shutters against ember ingress."
+        - "Stage backup generator fuel/water safely away from radiant heat and verify staff roll-call via SMS/WhatsApp tree."
+        - "Switch inbound/outbound shipments to secondary highway corridor if primary road is restricted."
+    tr:
+      title: "Orman Yangını Uyarısı: Çevre Temizliği, Altyapı Yedeği ve Personel Yoklaması"
+      trigger_condition: "Resmi orman/AFAD/MGM yüksek yangın riski veya yakın aktif yangın uyarısının nöbetçi görevli tarafından doğrulanması."
+      steps:
+        - "Can güvenliği önceliklidir: AFAD veya 112 tahliye talimatı verirse faaliyeti derhal durdurun ve yalnızca resmi güzergâhları kullanın."
+        - "Bina çevresindeki 15 metre içindeki kuru palet, ambalaj ve yanıcı atıkları temizleyin; havalandırma ve kepenkleri köz girişine karşı kapatın."
+        - "Yedek jeneratör ve su deposunu ısıdan güvenli mesafede hazır tutun; SMS/WhatsApp listesiyle personel yoklaması yapın."
+        - "Ana yol kapalıysa sevkiyatları önceden belirlenen alternatif güzergâha yönlendirin."
+
+  - template_id: "PW-01"
+    hazard: "power_water_outage"
+    dependency_categories: ["power_water", "equipment", "records"]
+    default_cost_ratio_of_weekly_outflow: 0.10
+    en:
+      title: "Utility Outage: Cold-Chain / Generator Protocol & Paper Fallback"
+      trigger_condition: "Grid power or municipal water outage exceeding 2 hours or forecast infrastructure disruption."
+      steps:
+        - "Prioritize backup generator load strictly to cold storage, safety lighting and POS/communications."
+        - "Switch sales and dispatch tracking to printed paper ledger sheets until connectivity resumes."
+        - "Activate pre-agreed water tank delivery or reduced-water production schedule."
+    tr:
+      title: "Elektrik ve Su Kesintisi: Jeneratör / Soğuk Zincir ve Kâğıt Kayıt Protokolü"
+      trigger_condition: "2 saati aşan şebeke kesintisi veya resmi altyapı kesinti bildirimi."
+      steps:
+        - "Jeneratör kapasitesini yalnızca soğuk hava deposu, güvenlik aydınlatması ve iletişim cihazlarına ayırın."
+        - "Bağlantı gelene kadar satış ve sevkiyat takibini basılı kâğıt formlarla yürütün."
+        - "Önceden anlaşılan su tankeri tedarikini veya düşük su tüketimli üretim planını devreye alın."
+
+  - template_id: "SUP-01"
+    hazard: "supply_disruption"
+    dependency_categories: ["suppliers_inputs", "customers", "routes"]
+    default_cost_ratio_of_weekly_outflow: 0.20
+    en:
+      title: "Supplier & Route Continuity: Activate Secondary Supplier & Core SKU Mode"
+      trigger_condition: "Primary supplier unable to deliver for >72 hours or main transport corridor severed."
+      steps:
+        - "Place pre-costed standby order with secondary supplier outside the affected district."
+        - "Temporarily narrow production/sales to top highest-margin, essential items to conserve stock."
+        - "Notify top commercial customers of revised delivery windows via network-verified contact list."
+    tr:
+      title: "Tedarik ve Güzergâh Sürekliliği: Yedek Tedarikçi ve Temel Ürün Modu"
+      trigger_condition: "Ana tedarikçinin 72 saatten uzun süre teslimat yapamaması veya ana ulaşım koridorunun kapanması."
+      steps:
+        - "Etkilenen bölge dışındaki yedek tedarikçiye önceden fiyatlandırılmış acil siparişi geçin."
+        - "Stok korumak için üretimi/satışı geçici olarak en temel ve hızlı dönen ürünlerle sınırlandırın."
+        - "Ana kurumsal müşterilere revize teslimat takvimini doğrulanan iletişim listesi üzerinden bildirin."
+
+  - template_id: "CASH-01"
+    hazard: "flood"
+    dependency_categories: ["records", "customers", "suppliers_inputs"]
+    default_cost_ratio_of_weekly_outflow: 0.05
+    en:
+      title: "Cash Buffer Protection: Defer Non-Essential Outflows & Document Losses"
+      trigger_condition: "13-week cash forecast projects closing liquid cash falling below minimum buffer within 4 weeks."
+      steps:
+        - "Freeze non-essential capital purchases and discretionary outflows; prioritize payroll and critical inputs."
+        - "Contact key suppliers and landlord early to request pre-agreed payment staggering."
+        - "Log every dated emergency expense and physical damage item with photos in the separate Loss Ledger for network verification."
+    tr:
+      title: "Nakit Tamponu Koruma: Zorunlu Olmayan Çıkışların Ertelenmesi ve Hasar Kaydı"
+      trigger_condition: "13 haftalık nakit tahmininde likit nakdin 4 hafta içinde minimum tamponun altına düşmesi."
+      steps:
+        - "Zorunlu olmayan alımları durdurun; ödemelerde personel maaşı ve kritik hammaddeye öncelik verin."
+        - "Tedarikçi ve mülk sahibiyle vade esnetme için erken iletişime geçin."
+        - "Tüm acil harcamaları ve hasar kalemlerini tarih ve fotoğrafla ayrı Hasar Defterine kaydedin."
