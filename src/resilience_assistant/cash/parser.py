@@ -125,7 +125,7 @@ def parse_money_amount(text: str, locale_hint: str = "tr", default_currency: str
             word_multiplier = mult
             break
 
-    matches = re.findall(r"\d[\d.,]*[kKmM]?", text)
+    matches = re.findall(r"\d(?:[\d.,]*\d)?[kKmM]?", text)
     if not matches:
         raise CurrencyParseError(f"No numeric figure found in {text!r}.")
     if len(matches) > 1:
@@ -143,14 +143,20 @@ def extract_all_money_amounts(text: str, locale_hint: str = "tr", default_curren
     """Extracts ordered money figures from a multi-figure sentence deterministically."""
     currency = detect_currency(text, default_currency=default_currency)
     results: list[ParsedMoney] = []
-    pattern = re.compile(r"(\d[\d.,]*[kKmM]?)(?:\s*(milyon|million|mn|bin|thousand))?", flags=re.IGNORECASE)
+    pattern = re.compile(r"(\d(?:[\d.,]*\d)?[kKmM]?)(?:\s*(milyon|million|mn|bin|thousand))?", flags=re.IGNORECASE)
     for m in pattern.finditer(text):
         num_tok, word_tok = m.group(1), m.group(2)
-        # Skip '13' in '13-week' / '13 haftalık' or '1.' / '2.' week labels
+        # Skip '13' in '13-week' / '13 haftalık', '1.' week labels, or 'week 5'
         following = text[m.end() : m.end() + 14].lower()
+        preceding = text[max(0, m.start() - 12) : m.start()].lower()
         if re.match(r"^\s*[-.]?\s*(week|hafta)\b", following):
             continue
-        base = _normalize_number_token(num_tok, locale_hint=locale_hint)
+        if re.search(r"\b(week|hafta)\s*[-#]?\s*$", preceding):
+            continue
+        try:
+            base = _normalize_number_token(num_tok, locale_hint=locale_hint)
+        except CurrencyParseError:
+            continue
         mult = Decimal("1")
         if word_tok:
             low_w = word_tok.lower()

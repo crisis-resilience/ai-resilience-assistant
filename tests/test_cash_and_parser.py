@@ -21,6 +21,9 @@ def test_turkish_and_international_money_parsing() -> None:
     assert p4.amount == Decimal("25500.75")
     assert p4.currency == "USD"
 
+    p5 = parse_money_amount("Expected payout is $10,000.", locale_hint="en")
+    assert p5.amount == Decimal("10000.00")
+
 
 def test_ambiguous_range_rejected_not_guessed() -> None:
     with pytest.raises(CurrencyParseError):
