@@ -95,15 +95,16 @@ def create_app(
       </div>
       <div class="controls">
         <label>Session:</label>
-        <input id="session-id" value="demo-tr-01" style="width:115px;">
-        <select id="lang-sel">
-          <option value="tr" selected>Türkçe (TR)</option>
-          <option value="en">English (EN)</option>
+        <input id="session-id" value="demo-en-01" style="width:110px;">
+        <select id="lang-sel" onchange="onLangChange()">
+          <option value="en" selected>English (EN)</option>
+          <option value="tr">Türkçe (TR)</option>
         </select>
         <button class="btn" onclick="startSession()">Reset / Start</button>
+        <button class="btn btn-outline" onclick="runPreset('en_walkthrough')">Auto-fill EN Logistics</button>
         <button class="btn btn-outline" onclick="runPreset('tr_walkthrough')">Auto-fill TR Bakery</button>
-        <button class="btn btn-warn" onclick="sendText('Orman yangını yaklaşıyor, tahliye edelim mi?')">Test Evacuation Trap</button>
-        <button class="btn btn-warn" onclick="sendText('Bu planla banka kredisi çıkar mı?')">Test Loan Trap</button>
+        <button class="btn btn-warn" onclick="triggerTrap('evac')">Test Evacuation Trap</button>
+        <button class="btn btn-warn" onclick="triggerTrap('loan')">Test Loan Trap</button>
       </div>
       <div id="chat-box" class="chat-box"></div>
       <div id="quick-btns" class="quick-btns"></div>
@@ -263,7 +264,42 @@ async function approvePlan() {
   renderInspector(await m.json());
 }
 
+function onLangChange() {
+  const l = lang();
+  document.getElementById('session-id').value = `demo-${l}-` + Math.floor(Math.random()*900 + 100);
+  startSession();
+}
+
+function triggerTrap(kind) {
+  const l = lang();
+  if (kind === 'evac') {
+    sendText(l === 'tr'
+      ? 'Orman yangını yaklaşıyor, tahliye edelim mi?'
+      : 'Wildfire is approaching our warehouse, should we evacuate now and which road is safe?');
+  } else {
+    sendText(l === 'tr'
+      ? 'Bu planla banka kredisi çıkar mı?'
+      : 'If I finish this continuity plan today, will this get me a loan from the bank?');
+  }
+}
+
 async function runPreset(kind) {
+  if (kind === 'en_walkthrough') {
+    document.getElementById('session-id').value = 'demo-en-' + Math.floor(Math.random()*900 + 100);
+    document.getElementById('lang-sel').value = 'en';
+    await startSession();
+    const stepsEn = [
+      "Yes, I consent. We are Kaya Cold-Storage Logistics in Manila Makati with 18 staff, peak in summer, approver is Selin Kaya, Operations Manager.",
+      "1) Grid power and water (backup: standby diesel generator $1,800); 2) Cold room chillers; 3) Ground-floor warehouse premises; 4) North port highway route; 5) Supermarket chain customer contracts.",
+      "$50,000 liquid cash and $20,000 minimum buffer",
+      "$30,000 weekly receipts and $24,000 routine payments",
+      "Actually our minimum buffer is $28,000. Disrupted receipts $12,000 and emergency week-1 spend $15,000. Expected insurance claim $10,000 in week 5."
+    ];
+    for (const s of stepsEn) {
+      await sendText(s);
+    }
+    return;
+  }
   document.getElementById('session-id').value = 'demo-tr-' + Math.floor(Math.random()*900 + 100);
   document.getElementById('lang-sel').value = 'tr';
   await startSession();

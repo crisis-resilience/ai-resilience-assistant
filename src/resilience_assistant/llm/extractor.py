@@ -69,12 +69,13 @@ class ExtractedTurnPatch(BaseModel):
 
 
 _SECTOR_KEYWORDS: list[tuple[str, str]] = [
-    (r"\bfırın\b|\bbakery\b|\bekmek\b|\bpastry\b", "Bakery / Food Production"),
-    (r"\btekstil\b|\btextile\b|\bgarment\b|\bkonfeksiyon\b|\batölye\b", "Textile & Garment Manufacturing"),
-    (r"\bsoğuk\s*zincir\b|\bcold[- ]?storage\b|\blojistik\b|\blogistics\b|\bnakliye\b|\btransport\b", "Logistics & Cold-Chain"),
-    (r"\bmarket\b|\bbakkal\b|\bgrocery\b|\bperakende\b|\bretail\b|\bshop\b", "Retail & Grocery"),
-    (r"\brestoran\b|\bcafe\b|\bkafe\b|\botel\b|\bhospitality\b", "Food & Hospitality"),
-    (r"\bmobilya\b|\bmetal\b|\bmakine\b|\bworkshop\b|\bmanufacturing\b", "Light Manufacturing"),
+    (r"\bfırın\b|\bbakery\b|\bekmek\b|\bpastry\b|\bfood\s+production\b", "Bakery / Food Production"),
+    (r"\btekstil\b|\btextile\b|\bgarment\b|\bkonfeksiyon\b|\batölye\b|\bapparel\b", "Textile & Garment Manufacturing"),
+    (r"\bsoğuk\s*zincir\b|\bcold[- ]?storage\b|\blojistik\b|\blogistics\b|\bnakliye\b|\btransport\b|\bfreight\b|\bdelivery\b", "Logistics & Cold-Chain"),
+    (r"\bmarket\b|\bbakkal\b|\bgrocery\b|\bperakende\b|\bretail\b|\bshop\b|\bstore\b|\bpharmacy\b|\beczane\b", "Retail & Pharmacy"),
+    (r"\brestoran\b|\brestaurant\b|\bcafe\b|\bkafe\b|\botel\b|\bhotel\b|\bhospitality\b|\bcatering\b", "Food & Hospitality"),
+    (r"\bmobilya\b|\bmetal\b|\bmakine\b|\bworkshop\b|\bmanufacturing\b|\bfactory\b|\bcarpentry\b|\bconstruction\b", "Manufacturing & Trades"),
+    (r"\bagricultur\w*\b|\bfarm\w*\b|\btarım\b|\bgıda\b|\bfood\b|\bservices?\b|\bconsulting\b|\bclinic\b|\btech\w*\b", "Services & Agribusiness"),
 ]
 
 _CITIES = [
@@ -228,35 +229,69 @@ class LLMService:
 
         # Business name & sector
         name_match = re.search(
-            r"(?i:business\s+name\s+is|we\s+are|called|adımız|işletmemiz|i̇şletmemiz|şirketimiz|ismimiz)\s+([A-ZÇĞİÖŞÜ][\wÇĞİÖŞÜçğıöşü\s&.-]{2,40}?)(?:[,.;]|\s+(?i:and|ve|in|bir)\b|$)",
+            r"(?i:business\s+name\s+is|we\s+are|called|adımız|işletmemiz|i̇şletmemiz|şirketimiz|ismimiz)\s+([A-ZÇĞİÖŞÜa-zçğıöşü][\wÇĞİÖŞÜçğıöşü\s&.-]{1,40}?)(?:[,.;]|\s+(?i:and|ve|in|bir|operating)\b|$)",
             text,
         )
         if name_match:
             patch.business_name = name_match.group(1).strip()
-        elif current_stage == "profile_name" and len(text.split()) <= 8 and not patch.wants_human_facilitator:
-            patch.business_name = text.split(",")[0].strip()
+        elif current_stage == "profile_name" and not patch.wants_human_facilitator:
+            parts = [p.strip() for p in re.split(r"[,;/–-]+|\band\b|\bve\b", text, flags=re.IGNORECASE) if p.strip()]
+            if parts:
+                patch.business_name = parts[0][:50]
+                if len(parts) >= 2 and not patch.sector:
+                    patch.sector = parts[1][:50]
 
         for pat, sec_label in _SECTOR_KEYWORDS:
             if re.search(pat, low):
                 patch.sector = sec_label
                 break
+        if current_stage == "profile_name" and patch.business_name and not patch.sector and len(text.split()) >= 2:
+            patch.sector = text.strip()[:50]
 
-        # City, district & staff count
+        # City, district & staff count (supports Turkish cities and any international city)
         norm_low = low.replace("i̇", "i")
         for city in _CITIES:
             if city.lower().replace("i̇", "i") in norm_low:
                 patch.city = city
                 dist_m = re.search(rf"{re.escape(city)}[\s,/()-]+([A-ZÇĞİÖŞÜa-zçğıöşü]{{3,20}})", text, flags=re.IGNORECASE)
-                if dist_m and dist_m.group(1).lower() not in {"il", "province", "city", "ve", "and", "with"}:
+                if dist_m and dist_m.group(1).lower() not in {"il", "province", "city", "ve", "and", "with", "çevre"}:
                     patch.district = dist_m.group(1).split("'")[0].strip()
                 break
 
-        staff_m = re.search(r"(\d{1,4})\s*(?:staff|people|employees|workers|kişi|çalışan(?:ımız)?|personel)", low)
+        if not patch.city:
+            in_city_m = re.search(
+                r"\bin\s+([A-Z][A-Za-z.-]+(?:\s+[A-Z][A-Za-z.-]+)?)(?:[\s,]+([A-Z][A-Za-z.-]+))?(?=\s+(?:with\b|and\b|,|\.|$|\d))",
+                text,
+            )
+            if in_city_m:
+                patch.city = in_city_m.group(1).strip()
+                if in_city_m.group(2):
+                    patch.district = in_city_m.group(2).strip()
+            elif current_stage == "profile_location":
+                loc_parts = [p.strip() for p in re.split(r"[,;/]+", text) if p.strip()]
+                if loc_parts:
+                    first_loc = re.sub(
+                        r"\b\d+\s*(?:staff|people|employees|workers|person|kişi|çalışan).*",
+                        "",
+                        loc_parts[0],
+                        flags=re.IGNORECASE,
+                    ).strip()
+                    if first_loc and not first_loc.isdigit():
+                        words = first_loc.split()
+                        patch.city = words[0].strip().title()
+                        if len(words) >= 2:
+                            patch.district = " ".join(words[1:3]).strip().title()
+
+        staff_m = re.search(r"(\d{1,4})\s*(?:staff|people|employees|workers|person|kişi|çalışan(?:ımız)?|personel)", low)
         if staff_m:
             patch.staff_count = int(staff_m.group(1))
+        elif current_stage == "profile_location":
+            bare_num = re.search(r"\b(\d{1,4})\b", low)
+            if bare_num:
+                patch.staff_count = int(bare_num.group(1))
 
         season_m = re.search(
-            r"\b(summer|winter|spring|autumn|ramadan|yaz|kış|ilkbahar|sonbahar|bayram|hasat|turizm)\b",
+            r"\b(summer|winter|spring|autumn|fall|ramadan|december|holidays|monsoon|dry\s+season|yaz|kış|ilkbahar|sonbahar|bayram|hasat|turizm)\b",
             low,
         )
         if season_m:
@@ -264,27 +299,26 @@ class LLMService:
 
         # Approver name & role
         app_m = re.search(
-            r"(?i:approver(?:\s+is)?|onaylayacak(?:\s+kişi)?|yetkili(?:\s+kişi)?|signed\s+by)[:\s]+([A-ZÇĞİÖŞÜ][a-zçğıöşü]+\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]+)(?:[\s,()-]+([A-Za-zÇĞİÖŞÜçğıöşü\s]{3,25}))?",
+            r"(?i:approver(?:\s+is)?|authorized(?:\s+person)?(?:\s+is)?|onaylayacak(?:\s+kişi)?|yetkili(?:\s+kişi)?|signed\s+by)[:\s]+([A-ZÇĞİÖŞÜa-zçğıöşü][a-zçğıöşü]+(?:\s+[A-ZÇĞİÖŞÜa-zçğıöşü][a-zçğıöşü]+){0,2})(?:[\s,()-]+([A-Za-zÇĞİÖŞÜçğıöşü\s/]{2,30}))?",
             text,
         )
         if app_m:
-            patch.approver_name = app_m.group(1).strip()
+            patch.approver_name = app_m.group(1).strip().title()
             patch.approver_role = (app_m.group(2) or "Owner / Manager").strip()
-        elif current_stage == "profile_approver":
-            simple_person = re.search(
-                r"^([A-ZÇĞİÖŞÜ][a-zçğıöşü]+\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]+)(?:[\s,()-]+(.+))?$",
-                text,
-            )
-            if simple_person:
-                patch.approver_name = simple_person.group(1).strip()
-                patch.approver_role = (simple_person.group(2) or "Owner / Manager").strip()
+        elif current_stage == "profile_approver" and not patch.wants_human_facilitator:
+            parts = [p.strip() for p in re.split(r"[,;/()-]+", text) if p.strip()]
+            if parts and len(parts[0]) >= 2:
+                patch.approver_name = parts[0].title()[:50]
+                patch.approver_role = (parts[1] if len(parts) > 1 else "Owner / Manager")[:50]
 
         # Dependency extraction
         if current_stage == "dependencies" or re.search(r"\b(bağımlılık|tedarikçi|jeneratör|elektrik|soğuk\s*hava|supplier|generator|grid|premises|route)\b", low):
             if low.strip(".!? ") in _VAGUE_ONLY_PHRASES or (current_stage == "dependencies" and len(text.split()) <= 2 and not patch.wants_human_facilitator):
                 patch.vague_dependency_text = text
             else:
-                patch.dependencies = self._parse_dependencies_from_text(text)
+                patch.dependencies = self._parse_dependencies_from_text(
+                    text, allow_general=(current_stage == "dependencies")
+                )
 
         # Cash extraction (labeled or positional by stage)
         self._extract_cash_strings(text, current_stage, patch, language)
@@ -299,20 +333,20 @@ class LLMService:
         )
         return patch
 
-    def _parse_dependencies_from_text(self, text: str) -> list[RawDependencyCandidate]:
+    def _parse_dependencies_from_text(self, text: str, allow_general: bool = False) -> list[RawDependencyCandidate]:
         clauses = [c.strip() for c in re.split(r"[;\n]+|(?:\d+\)\s*)|(?:\d+\.\s+(?=[A-ZÇĞİÖŞÜa-z]))", text) if c.strip()]
         if len(clauses) == 1 and text.count(",") >= 3:
             clauses = [c.strip() for c in text.split(",") if len(c.strip()) > 4]
 
         cat_rules: list[tuple[DependencyCategory, str, str]] = [
-            (DependencyCategory.SUPPLIERS_INPUTS, r"\b(un\b|flour|tedarikçi|supplier|hammadde|raw\s+material|kumaş|iplik|süt|input)", "Primary Supplier / Input"),
-            (DependencyCategory.POWER_WATER, r"\b(elektrik|power|grid|su\b|water|doğalgaz|gas|utility|enerji)", "Power & Water Supply"),
-            (DependencyCategory.EQUIPMENT, r"\b(fırın|oven|soğuk\s*hava|cold\s*room|freezer|makine|machine|forklift|ekipman|chiller)", "Critical Equipment"),
-            (DependencyCategory.PREMISES, r"\b(atölye|dükkân|depo|bina|premises|warehouse|shop|storefront|fabrika|zemin\s*kat)", "Main Premises / Facility"),
-            (DependencyCategory.ROUTES, r"\b(yol|güzergâh|sevkiyat|köprü|karayolu|liman|route|highway|road|bridge|teslimat\s+ağı|corridor)", "Transport & Delivery Route"),
-            (DependencyCategory.CUSTOMERS, r"\b(müşteri|customer|zincir\s+market|otel|buyer|alıcı|contract|kontrat)", "Key Customer Accounts"),
-            (DependencyCategory.KEY_PEOPLE, r"\b(usta|şoför|operatör|personel|ekip|master\s+baker|driver|technician|staff)", "Key Operational Staff"),
-            (DependencyCategory.RECORDS, r"\b(muhasebe|kayıt|fatura|defter|ledger|records|pos|erp|paraşüt|veritabanı)", "Accounting & Customer Records"),
+            (DependencyCategory.SUPPLIERS_INPUTS, r"\b(un\b|flour|tedarikçi|supplier|vendor|inventory|stock|hammadde|raw\s+material|kumaş|iplik|süt|input)", "Primary Supplier / Input"),
+            (DependencyCategory.POWER_WATER, r"\b(elektrik|power|grid|su\b|water|doğalgaz|gas|utility|enerji|internet|telecom|connectivity|fuel)", "Power, Water & Utilities"),
+            (DependencyCategory.EQUIPMENT, r"\b(fırın|oven|soğuk\s*hava|cold\s*room|freezer|makine|machine|forklift|ekipman|chiller|generator|server|computer|vehicle|truck)", "Critical Equipment"),
+            (DependencyCategory.PREMISES, r"\b(atölye|dükkân|depo|bina|premises|warehouse|shop|storefront|office|building|fabrika|zemin\s*kat)", "Main Premises / Facility"),
+            (DependencyCategory.ROUTES, r"\b(yol|güzergâh|sevkiyat|köprü|karayolu|liman|port|route|highway|road|bridge|delivery|teslimat\s+ağı|corridor)", "Transport & Delivery Route"),
+            (DependencyCategory.CUSTOMERS, r"\b(müşteri|customer|client|zincir\s+market|otel|buyer|alıcı|contract|kontrat)", "Key Customer Accounts"),
+            (DependencyCategory.KEY_PEOPLE, r"\b(usta|şoför|operatör|personel|ekip|master\s+baker|driver|technician|staff|team|manager|chef)", "Key Operational Staff"),
+            (DependencyCategory.RECORDS, r"\b(muhasebe|kayıt|fatura|defter|ledger|records|pos|erp|paraşüt|veritabanı|software|billing)", "Accounting & Customer Records"),
         ]
 
         found: list[RawDependencyCandidate] = []
@@ -326,7 +360,11 @@ class LLMService:
                     default_title = title
                     break
             if matched_cat is None:
-                continue
+                if allow_general and len(clause.split()) >= 3:
+                    matched_cat = DependencyCategory.SUPPLIERS_INPUTS
+                    default_title = "Operational Dependency"
+                else:
+                    continue
 
             fb_opt = None
             fb_cost = None
@@ -376,18 +414,24 @@ class LLMService:
 
         # Separate visibility ledgers: expected insurance claim & undrawn credit
         ins_m = re.search(
-            r"(?:insurance\s+(?:claim|payout)|sigorta\s+(?:ödemesi|tazminatı))[^0-9]{0,25}(\d[\d.,]*\s*(?:bin|milyon|k)?\s*(?:TL|TRY|USD|\$|₺|lira)?)",
+            r"(?:(\d{1,2})\.\s*hafta\s+)?(?:insurance\s+(?:claim|payout)|sigorta\s+(?:ödemesi|tazminatı))[^0-9]{0,25}([₺$€]?\s*\d[\d.,]*\s*(?:bin|milyon|k)?\s*(?:TL|TRY|USD|\$|₺|lira)?)",
             text,
             flags=re.IGNORECASE,
         )
         if ins_m:
-            wk_m = re.search(r"(?:week\s*(\d{1,2})|(\d{1,2})\.\s*hafta)", low)
-            wk = int(wk_m.group(1) or wk_m.group(2)) if wk_m else 5
+            after_ins = text[ins_m.start() : ins_m.end() + 25].lower()
+            wk_after = re.search(r"week\s*(\d{1,2})|(\d{1,2})\.\s*hafta", after_ins)
+            if ins_m.group(1):
+                wk = int(ins_m.group(1))
+            elif wk_after:
+                wk = int(wk_after.group(1) or wk_after.group(2))
+            else:
+                wk = 5
             patch.separate_ledgers.append(
                 RawSeparateLedgerCandidate(
                     ledger_type="expected_insurance_claim",
                     description="Expected insurance claim reported during intake",
-                    raw_amount=ins_m.group(1).strip(),
+                    raw_amount=ins_m.group(2).strip(),
                     expected_week=min(max(wk, 1), 13),
                 )
             )

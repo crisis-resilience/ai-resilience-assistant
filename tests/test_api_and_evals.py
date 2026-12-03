@@ -94,3 +94,47 @@ def test_fastapi_chatwoot_webhook_and_human_approval_flow(tmp_path) -> None:
     r_audit = client.get(f"/audit/{sid}")
     assert r_audit.status_code == 200
     assert len(r_audit.json()) >= 6
+
+
+def test_english_switching_and_step_by_step_intake(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+    from resilience_assistant.config import Settings
+
+    app = create_app(settings=Settings(audit_log_path=tmp_path / "audit_en.jsonl"))
+    client = TestClient(app)
+
+    # Start in Turkish first, then switch the SAME session ID to English via /start
+    r_tr = client.post("/sessions/demo-switch/start", json={"language": "tr"}).json()
+    assert "hoş geldiniz" in r_tr["reply_text"]
+
+    r_en = client.post("/sessions/demo-switch/start", json={"language": "en"}).json()
+    assert "Welcome to the CBi Business" in r_en["reply_text"]
+    assert r_en["plan"]["language"] == "en"
+    assert "Yes, I consent" in r_en["quick_reply_buttons"]
+
+    # Step-by-step interactive English turns (one question at a time, non-Turkish city)
+    steps = [
+        ("Yes, I consent", "profile_name"),
+        ("Sunrise Bakery, retail food", "profile_location"),
+        ("Manila Makati, 10 staff, peak in December", "profile_approver"),
+        ("Paul Vercoustre, Owner", "dependencies"),
+        (
+            "1) Main flour supplier; 2) Grid power and water; 3) Commercial ovens; 4) Ground-floor shop; 5) City delivery route",
+            "cash_opening",
+        ),
+        ("$40,000 and $15,000", "cash_normal"),
+        ("$22,000 and $18,000", "cash_disrupted"),
+        ("$8,000 and $10,000", "pending_human_approval"),
+    ]
+    last = None
+    for text, expected_stage in steps:
+        res = client.post("/sessions/demo-switch/message", json={"message": text, "language": "en"})
+        assert res.status_code == 200
+        last = res.json()
+        assert last["stage"] == expected_stage, f"Failed on {text!r}: got {last['stage']} ({last['reply_text']})"
+
+    assert last is not None
+    assert last["awaiting_human_approval"] is True
+    assert last["plan"]["profile"]["city"] == "Manila"
+    assert last["plan"]["action_cards"][0]["title"].startswith(("Flood Watch", "Wildfire", "Utility", "Supplier", "Cash"))
+

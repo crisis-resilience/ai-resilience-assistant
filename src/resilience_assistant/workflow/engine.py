@@ -144,8 +144,9 @@ class InterviewEngine:
         session_id: str,
         language: str | None = None,
         active_warnings: dict[HazardType, str] | None = None,
+        reset: bool = False,
     ) -> InterviewSessionState:
-        if session_id not in self._sessions:
+        if reset or session_id not in self._sessions:
             lang_str = (language or self.settings.default_language).lower()
             lang = LanguageCode.TR if lang_str.startswith("tr") else LanguageCode.EN
             self._sessions[session_id] = InterviewSessionState(
@@ -153,15 +154,22 @@ class InterviewEngine:
                 language=lang,
                 active_warnings=active_warnings or {},
             )
-        elif active_warnings is not None:
-            self._sessions[session_id].active_warnings = active_warnings
+        else:
+            if language is not None:
+                lang_str = language.lower()
+                self._sessions[session_id].language = (
+                    LanguageCode.TR if lang_str.startswith("tr") else LanguageCode.EN
+                )
+            if active_warnings is not None:
+                self._sessions[session_id].active_warnings = active_warnings
         return self._sessions[session_id]
 
     def list_sessions(self) -> list[InterviewSessionState]:
         return list(self._sessions.values())
 
     def start_prompt(self, session_id: str, language: str | None = None) -> TurnResponse:
-        state = self.get_or_create_session(session_id, language=language)
+        # Reset session state cleanly whenever Start / Reset is invoked
+        state = self.get_or_create_session(session_id, language=language, reset=True)
         q = self.content.questions(state.language.value)
         return TurnResponse(
             session_id=session_id,
@@ -304,9 +312,9 @@ class InterviewEngine:
             state.profile.business_name = patch.business_name
         if patch.sector:
             state.profile.sector = patch.sector
-        if patch.city:
+        if patch.city and (not state.profile.city or patch.is_correction):
             state.profile.city = patch.city
-        if patch.district:
+        if patch.district and (not state.profile.district or patch.is_correction):
             state.profile.district = patch.district
         if patch.staff_count is not None:
             state.profile.staff_count = patch.staff_count

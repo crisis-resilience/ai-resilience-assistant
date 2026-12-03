@@ -30,7 +30,12 @@ class Settings:
 
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", ""))
     audit_log_path: Path = field(
-        default_factory=lambda: Path(os.getenv("AUDIT_LOG_PATH", "./logs/model_audit.jsonl"))
+        default_factory=lambda: Path(
+            os.getenv(
+                "AUDIT_LOG_PATH",
+                str(Path(__file__).resolve().parents[2] / "logs" / "model_audit.jsonl"),
+            )
+        )
     )
 
     chatwoot_base_url: str = field(default_factory=lambda: os.getenv("CHATWOOT_BASE_URL", "http://localhost:3000"))
